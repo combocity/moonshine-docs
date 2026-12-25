@@ -74,6 +74,7 @@ Master the key features of Moonshine ROM creation:
 - **[Manifest Essentials]({{ site.baseurl }}{% link manifest.md %})** - Complete technical reference for `manifest.json` configuration
 - **[ROM Resources]({{ site.baseurl }}{% link resources.md %})** - Add images, sounds, music, fonts, and badge assets
 - **[Sprite Atlases]({% link sprite-atlases.md %})** - Define sprite rectangles manually or synchronize mask-framed atlases
+- **[Sprite Grid Masks And Rotation]({% link sprite-grid-masks.md %})** - Scroll tiles behind an alpha mask and choose a shared or grid-only rotation
 - **[Complete Example]({{ site.baseurl }}{% link example-progression-mode.md %})** - TODO rewrite for the current Lua API
 
 ---
