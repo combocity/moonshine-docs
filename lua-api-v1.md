@@ -372,9 +372,9 @@ All public keys are present every frame. Missing host input state is exposed as
 ## `api.graphics`
 
 Graphics functions are for presentation. In headless replay, drawing functions
-are no-op, while resource handle lookups and `measure_text()` remain
-deterministic. Do not use graphics calls or measured text sizes to decide
-gameplay results.
+produce no pixels, while resource handle lookups and `measure_text()` remain
+deterministic. A valid `draw_masked()` call still invokes its callback. Do not
+use graphics calls or measured text sizes to decide gameplay results.
 
 Color tables use `r`, `g`, `b`, and `a` channels from `0` to `255`. `nil` color
 or missing channels default to `255`.
@@ -468,12 +468,18 @@ measurements are useful for layout only.
 | `api.graphics.set_sprite_grid_cell_alphas(handle, alphas)` | Replaces the opacity values of all cells in reading order. |
 | `api.graphics.update_sprite_grid_cells(handle, changes)` | Changes the sprites of selected cells. |
 | `api.graphics.update_sprite_grid_cell_alphas(handle, changes)` | Changes the opacity of selected cells using values from `0` to `255`. |
-| `api.graphics.draw_sprite_grid(handle, x, y, alpha)` | Draws a grid at top-left coordinates with its latest cell values and an alpha from `0` to `255`. |
+| `api.graphics.draw_sprite_grid(handle, x, y, alpha, transform)` | Draws a grid at top-left coordinates with its latest cell values and an alpha from `0` to `255`. Optional `transform` rotates the entire grid. |
+| `api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch, transform)` | Draws a group through a sprite's alpha inside a destination rectangle. Optional `ninePatch` preserves scaled borders; optional `transform` rotates the finished masked group. |
 | `api.graphics.get_sprite_handle(imageId, spriteId)` | Returns a sprite handle from manifest `resources.images`, or `-1` when missing. |
 | `api.graphics.get_sprite_handles(imageId)` | Returns a table of sprite handles keyed by sprite id for one image resource, or an empty table when missing. |
 | `api.graphics.draw_sprite(spriteHandle, x, y)` | Draws a sprite at top-left coordinates using its source size. |
 | `api.graphics.draw_sprite_ex(spriteHandle, x, y, width, height, rotation, originX, originY, color)` | Draws a sprite with explicit size, rotation, origin, and tint. |
 | `api.graphics.set_background(index)` | Selects the active background by index. |
+
+The optional `transform` arguments accept a `SpriteDrawRotation` table. Calls
+that omit `transform` draw without rotation. See [SpriteDrawRotation](#spritedrawrotation)
+below and the [Sprite Grid Masks guide]({% link sprite-grid-masks.md %})
+for examples.
 
 ```lua
 local player_sprite = -1
@@ -529,8 +535,12 @@ api.graphics.draw_sprite_ex(
 )
 ```
 
-`rotation` is expressed in radians. `originX` and `originY` are passed to the
-renderer as the rotation origin.
+For `draw_sprite_ex()`, `rotation` is clockwise in radians. `originX` and
+`originY` locate the pivot in source sprite pixels, relative to its top-left.
+The pivot scales with the destination: its displayed offset is
+`(originX * width / source width, originY * height / source height)`.
+The grid and masked-group transforms instead use pivots directly in
+displayed pixels, as described below.
 
 ### Sprite Grids
 
@@ -653,6 +663,11 @@ of the other kind are still applied.
 Moving the grid or changing the opacity of the whole grid does not require a
 cell update. Pass the new position or alpha directly to `draw_sprite_grid()`.
 
+The optional fifth argument accepts a `SpriteDrawRotation`
+table. It rotates the entire grid around a pivot measured from its top-left in
+displayed pixels; cell contents and indices stay unchanged. Omitting the
+argument or passing `nil` draws without rotation.
+
 Invalid handles are safe: `update_sprite_grid_cells()`,
 `update_sprite_grid_cell_alphas()`, both `set` methods, and
 `draw_sprite_grid()` do nothing. A draw call with an alpha outside `0` to `255`
@@ -670,6 +685,86 @@ world.
 In headless replay, valid definitions, complete sets, and partial updates
 preserve deterministic control flow, while `draw_sprite_grid()` performs no
 rendering.
+
+### Alpha Masks
+
+```lua
+api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch)
+```
+
+`maskSpriteHandle` is a sprite handle resolved from an image resource. The
+integer `x` and `y` give the top-left of the destination window in world pixels;
+`width` and `height` are positive integer sizes in pixels. Content outside this
+window is clipped.
+
+For a valid call, the `draw` function runs once, immediately, with no arguments.
+Its sprites and grids use their usual world coordinates: the callback does not
+switch to coordinates relative to the window. Moonshine combines those draws
+and multiplies the resulting opacity by the mask's alpha. Mask RGB is ignored:
+an opaque black pixel reveals content just like an opaque white pixel, while
+zero alpha hides it.
+
+Without `ninePatch`, or with `nil`, the whole mask sprite stretches to fill the
+window. Supply a `SpriteNinePatch` table to preserve scaled border widths as
+the window changes size. The mask uses its image resource's texture filtering
+mode.
+
+Nested masks are unsupported: calling `draw_masked()` from inside its callback
+raises an error. An unknown mask handle, non-positive window size, invalid
+nine-patch options, or unavailable masking renderer also raises an error rather
+than drawing the group without a mask. Errors from the callback propagate after
+the drawing state is restored.
+
+In headless mode, valid mask calls still execute the callback synchronously and
+validate their options, but produce no pixels.
+
+#### `SpriteNinePatch`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `left` | `number` | Required non-negative left border width in source sprite pixels. |
+| `right` | `number` | Required non-negative right border width in source sprite pixels. |
+| `top` | `number` | Required non-negative top border height in source sprite pixels. |
+| `bottom` | `number` | Required non-negative bottom border height in source sprite pixels. |
+| `scale` | `number`, optional | Positive border scale, default `1`. Each destination border is its source size multiplied by this value. |
+
+All values must be finite numbers. The source must retain a positive center:
+`left + right < sprite width` and `top + bottom < sprite height`. Scaled borders
+must fit the destination: `(left + right) * scale <= width` and
+`(top + bottom) * scale <= height`. Corners retain those scaled sizes, edges
+stretch along their length, and the center fills the remaining area.
+
+### `SpriteDrawRotation`
+
+Pass a `SpriteDrawRotation` table as the final optional `transform` argument to
+`draw_sprite_grid()` or `draw_masked()`.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `rotation` | `number` | Required clockwise angle in radians. `math.pi / 2` is a clockwise quarter-turn. |
+| `originX` | `number`, optional | Horizontal pivot coordinate in local destination pixels, default `0`. |
+| `originY` | `number`, optional | Vertical pivot coordinate in local destination pixels, default `0`. |
+
+All supplied fields must be finite numbers; pivot coordinates can be negative
+or fractional. `(0, 0)` is the top-left of the grid or mask window, and the
+pivot's world position is `(x + originX, y + originY)`. Omitting `transform`,
+passing `nil`, or setting `rotation = 0` leaves the drawing unrotated. An invalid
+transform raises an error, including in headless mode.
+
+For `draw_masked()`, the rotation applies to the finished masked group: the mask
+and its content turn together after clipping and masking. To rotate content
+inside a stationary mask, pass the transform to `draw_sprite_grid()` inside the
+callback instead.
+
+```lua
+-- Rotate a grid around its local top-left.
+api.graphics.draw_sprite_grid(grid, 40, 24, 255, { rotation = math.pi / 2 })
+
+-- Rotate a 160 x 320 masked group around its center.
+-- nil keeps the stretched mask instead of using nine-patch borders.
+api.graphics.draw_masked(maskSpriteHandle, -80, -160, 160, 320, drawContent, nil,
+  { rotation = math.pi / 2, originX = 80, originY = 160 })
+```
 
 ## `api.audio`
 
@@ -740,6 +835,8 @@ Do not build gameplay behavior around this module.
 | `SpriteHandle` | Integer returned by `api.graphics.get_sprite_handle` or `api.graphics.get_sprite_handles`; `-1` means missing. |
 | `SpriteGridHandle` | Positive session-local integer returned by `api.graphics.create_sprite_grid`; `-1` means creation failed. |
 | `SpriteGridDefinition` | `{ image_id: string, sprite_ids: string[], columns: integer, rows: integer, cell_width: integer, cell_height: integer }`. |
+| `SpriteNinePatch` | `{ left: number, right: number, top: number, bottom: number, scale?: number }`. Source borders for a mask; `scale` defaults to `1`. |
+| `SpriteDrawRotation` | `{ rotation: number, originX?: number, originY?: number }`. Clockwise radians around a local pixel pivot; both origin coordinates default to `0`. |
 | `FontHandle` | Integer returned by `api.graphics.get_font_handle`; `-1` means missing. |
 | `MusicHandle` | Integer returned by `api.audio.get_music_handle`; `-1` means missing. |
 | `Color` | `{ r?: integer, g?: integer, b?: integer, a?: integer }`, channel values `0` to `255`. |
@@ -760,6 +857,7 @@ These are not part of Lua API v1:
 - **[Manifest Reference]({{ site.baseurl }}{% link manifest.md %})** - Manifest fields and validation.
 - **[Default Save State]({{ site.baseurl }}{% link default-save-state.md %})** - Initial `api.save` data for new players.
 - **[ROM Resources]({{ site.baseurl }}{% link resources.md %})** - Images, audio, fonts, and badge assets.
+- **[Sprite Grid Masks]({% link sprite-grid-masks.md %})** - Masked drawing, nine-patch borders, and rotation examples.
 - **[Menus & Configuration]({{ site.baseurl }}{% link menus-configuration.md %})** - `api.session.selection`.
 - **[Progression System]({{ site.baseurl }}{% link progression-milestones.md %})** - Milestones and badges.
 - **[Leaderboards]({{ site.baseurl }}{% link leaderboards.md %})** - Ranking tables and score submission.

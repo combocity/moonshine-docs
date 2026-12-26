@@ -11,6 +11,7 @@ header_pages:
   - default-save-state.md
   - resources.md
   - sprite-atlases.md
+  - sprite-grid-masks.md
   - variants-and-modes.md
   - menus-configuration.md
   - progression-milestones.md
