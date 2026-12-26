@@ -468,18 +468,16 @@ measurements are useful for layout only.
 | `api.graphics.set_sprite_grid_cell_alphas(handle, alphas)` | Replaces the opacity values of all cells in reading order. |
 | `api.graphics.update_sprite_grid_cells(handle, changes)` | Changes the sprites of selected cells. |
 | `api.graphics.update_sprite_grid_cell_alphas(handle, changes)` | Changes the opacity of selected cells using values from `0` to `255`. |
-| `api.graphics.draw_sprite_grid(handle, x, y, alpha, transform)` | Draws a grid at top-left coordinates with its latest cell values and an alpha from `0` to `255`. Optional `transform` is **preview-only**. |
-| `api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch, transform)` | Draws a group through a sprite's alpha inside a destination rectangle. `ninePatch` is optional; optional `transform` is **preview-only**. |
+| `api.graphics.draw_sprite_grid(handle, x, y, alpha, transform)` | Draws a grid at top-left coordinates with its latest cell values and an alpha from `0` to `255`. Optional `transform` rotates the entire grid. |
+| `api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch, transform)` | Draws a group through a sprite's alpha inside a destination rectangle. Optional `ninePatch` preserves scaled borders; optional `transform` rotates the finished masked group. |
 | `api.graphics.get_sprite_handle(imageId, spriteId)` | Returns a sprite handle from manifest `resources.images`, or `-1` when missing. |
 | `api.graphics.get_sprite_handles(imageId)` | Returns a table of sprite handles keyed by sprite id for one image resource, or an empty table when missing. |
 | `api.graphics.draw_sprite(spriteHandle, x, y)` | Draws a sprite at top-left coordinates using its source size. |
 | `api.graphics.draw_sprite_ex(spriteHandle, x, y, width, height, rotation, originX, originY, color)` | Draws a sprite with explicit size, rotation, origin, and tint. |
 | `api.graphics.set_background(index)` | Selects the active background by index. |
 
-The optional `transform` arguments and `SpriteDrawRotation` type are an upcoming
-API v1 extension, not yet merged into the main engine. They require a preview
-build with grid and masked-group rotation support. Calls that omit `transform`
-keep their existing behavior. See [SpriteDrawRotation (Preview)](#spritedrawrotation-preview)
+The optional `transform` arguments accept a `SpriteDrawRotation` table. Calls
+that omit `transform` draw without rotation. See [SpriteDrawRotation](#spritedrawrotation)
 below and the [Sprite Grid Masks guide]({% link sprite-grid-masks.md %})
 for examples.
 
@@ -541,7 +539,7 @@ For `draw_sprite_ex()`, `rotation` is clockwise in radians. `originX` and
 `originY` locate the pivot in source sprite pixels, relative to its top-left.
 The pivot scales with the destination: its displayed offset is
 `(originX * width / source width, originY * height / source height)`.
-The preview grid and masked-group transforms instead use pivots directly in
+The grid and masked-group transforms instead use pivots directly in
 displayed pixels, as described below.
 
 ### Sprite Grids
@@ -665,7 +663,7 @@ of the other kind are still applied.
 Moving the grid or changing the opacity of the whole grid does not require a
 cell update. Pass the new position or alpha directly to `draw_sprite_grid()`.
 
-In a rotation preview build, the fifth argument accepts a `SpriteDrawRotation`
+The optional fifth argument accepts a `SpriteDrawRotation`
 table. It rotates the entire grid around a pivot measured from its top-left in
 displayed pixels; cell contents and indices stay unchanged. Omitting the
 argument or passing `nil` draws without rotation.
@@ -736,11 +734,10 @@ must fit the destination: `(left + right) * scale <= width` and
 `(top + bottom) * scale <= height`. Corners retain those scaled sizes, edges
 stretch along their length, and the center fills the remaining area.
 
-### `SpriteDrawRotation` (Preview)
+### `SpriteDrawRotation`
 
-This upcoming extension adds a final optional `transform` argument to
-`draw_sprite_grid()` and `draw_masked()`; it requires a preview build with
-rotation support.
+Pass a `SpriteDrawRotation` table as the final optional `transform` argument to
+`draw_sprite_grid()` or `draw_masked()`.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -760,10 +757,10 @@ inside a stationary mask, pass the transform to `draw_sprite_grid()` inside the
 callback instead.
 
 ```lua
--- Preview syntax: rotate a grid around its local top-left.
+-- Rotate a grid around its local top-left.
 api.graphics.draw_sprite_grid(grid, 40, 24, 255, { rotation = math.pi / 2 })
 
--- Preview syntax: rotate a 160 x 320 masked group around its center.
+-- Rotate a 160 x 320 masked group around its center.
 -- nil keeps the stretched mask instead of using nine-patch borders.
 api.graphics.draw_masked(maskSpriteHandle, -80, -160, 160, 320, drawContent, nil,
   { rotation = math.pi / 2, originX = 80, originY = 160 })
@@ -839,7 +836,7 @@ Do not build gameplay behavior around this module.
 | `SpriteGridHandle` | Positive session-local integer returned by `api.graphics.create_sprite_grid`; `-1` means creation failed. |
 | `SpriteGridDefinition` | `{ image_id: string, sprite_ids: string[], columns: integer, rows: integer, cell_width: integer, cell_height: integer }`. |
 | `SpriteNinePatch` | `{ left: number, right: number, top: number, bottom: number, scale?: number }`. Source borders for a mask; `scale` defaults to `1`. |
-| `SpriteDrawRotation` | **Preview-only:** `{ rotation: number, originX?: number, originY?: number }`. Clockwise radians around a local pixel pivot; both origin coordinates default to `0`. |
+| `SpriteDrawRotation` | `{ rotation: number, originX?: number, originY?: number }`. Clockwise radians around a local pixel pivot; both origin coordinates default to `0`. |
 | `FontHandle` | Integer returned by `api.graphics.get_font_handle`; `-1` means missing. |
 | `MusicHandle` | Integer returned by `api.audio.get_music_handle`; `-1` means missing. |
 | `Color` | `{ r?: integer, g?: integer, b?: integer, a?: integer }`, channel values `0` to `255`. |
@@ -860,7 +857,7 @@ These are not part of Lua API v1:
 - **[Manifest Reference]({{ site.baseurl }}{% link manifest.md %})** - Manifest fields and validation.
 - **[Default Save State]({{ site.baseurl }}{% link default-save-state.md %})** - Initial `api.save` data for new players.
 - **[ROM Resources]({{ site.baseurl }}{% link resources.md %})** - Images, audio, fonts, and badge assets.
-- **[Sprite Grid Masks]({% link sprite-grid-masks.md %})** - Masked drawing, nine-patch borders, and upcoming rotation examples.
+- **[Sprite Grid Masks]({% link sprite-grid-masks.md %})** - Masked drawing, nine-patch borders, and rotation examples.
 - **[Menus & Configuration]({{ site.baseurl }}{% link menus-configuration.md %})** - `api.session.selection`.
 - **[Progression System]({{ site.baseurl }}{% link progression-milestones.md %})** - Milestones and badges.
 - **[Leaderboards]({{ site.baseurl }}{% link leaderboards.md %})** - Ranking tables and score submission.

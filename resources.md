@@ -170,7 +170,7 @@ sprite handles. `draw_masked()` requires a valid mask sprite handle.
 A sprite can also supply an alpha mask for a group of drawings. Its alpha
 channel controls visibility; an opaque black-to-white gradient does not fade
 the group. See [Sprite Grid Masks And Rotation]({% link sprite-grid-masks.md %})
-for source rectangles, nine-patch borders and the rotation extension.
+for source rectangles, nine-patch borders and rotation.
 
 Use `get_sprite_handles(imageId)` when you want every sprite declared in one
 image resource. It returns a table keyed by sprite id and uses the same cached

@@ -7,11 +7,6 @@ A scrolling board can use one alpha mask across all its tiles, sprites and
 outlines. The mask stays fixed while the content moves behind it. You can also
 rotate the finished group, or rotate only a grid inside a fixed mask.
 
-> **Rotation availability:** the optional `transform` arguments described here
-> are an upcoming extension to Lua API v1. Use a Moonshine build and SDK that
-> include `SpriteDrawRotation` to run the rotation examples. The first example
-> uses the existing grid and alpha-mask functions without rotation.
-
 ## The Mask Uses Alpha
 
 Declare the mask as an ordinary sprite in an image resource. Only its alpha
@@ -156,8 +151,8 @@ callback, so the mask does not affect it.
 
 ## Rotate The Mask And Content Together
 
-This uses the upcoming rotation extension. In the example above, replace only
-`draw()` and add the `turn` table below. `DrawContent` continues to draw normally.
+In the example above, replace only `draw()` and add the `turn` table below.
+`DrawContent` continues to draw normally.
 
 ```lua
 local turn = {
@@ -190,7 +185,7 @@ api.graphics.draw_masked(mask, x, y, width, height, DrawContent, nil, turn)
 ## Rotate Only The Grid
 
 Alternatively, start from the fixed-mask example and replace its `draw()` and
-`update()` with the following code. This also requires the rotation extension:
+`update()` with the following code:
 
 ```lua
 local gridTurn = {
