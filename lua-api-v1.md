@@ -468,8 +468,8 @@ measurements are useful for layout only.
 | `api.graphics.set_sprite_grid_cell_alphas(handle, alphas)` | Replaces the opacity values of all cells in reading order. |
 | `api.graphics.update_sprite_grid_cells(handle, changes)` | Changes the sprites of selected cells. |
 | `api.graphics.update_sprite_grid_cell_alphas(handle, changes)` | Changes the opacity of selected cells using values from `0` to `255`. |
-| `api.graphics.draw_sprite_grid(handle, x, y, alpha, transform)` | Draws a grid at top-left coordinates with its latest cell values and an alpha from `0` to `255`. Optional `transform` rotates the entire grid. |
-| `api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch, transform)` | Draws a group through a sprite's alpha inside a destination rectangle. Optional `ninePatch` preserves scaled borders; optional `transform` rotates the finished masked group. |
+| `api.graphics.draw_sprite_grid(handle, x, y, alpha, transform)` | Draws the [grid](#sprite-grids) at its top-left coordinates with opacity from `0` to `255`. The optional rotation applies to the whole grid. |
+| `api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch, transform)` | Draws a group through an [alpha mask](#alpha-masks). The optional `ninePatch` preserves border widths. The optional rotation turns the mask and content together. |
 | `api.graphics.get_sprite_handle(imageId, spriteId)` | Returns a sprite handle from manifest `resources.images`, or `-1` when missing. |
 | `api.graphics.get_sprite_handles(imageId)` | Returns a table of sprite handles keyed by sprite id for one image resource, or an empty table when missing. |
 | `api.graphics.draw_sprite(spriteHandle, x, y)` | Draws a sprite at top-left coordinates using its source size. |
@@ -517,29 +517,12 @@ cache as `get_sprite_handle()`. The function returns an empty table when the
 image id is blank, the image resource is missing, or the current renderer cannot
 provide texture handles.
 
-Invalid sprite handles are safe: `draw_sprite()` and `draw_sprite_ex()` simply
-do nothing.
+`draw_sprite()` and `draw_sprite_ex()` ignore invalid sprite handles.
 
-```lua
-api.graphics.draw_sprite_ex(
-  player_sprite,
-  100,
-  120,
-  32,
-  32,
-  0,
-  16,
-  16,
-  { r = 255, g = 255, b = 255, a = 255 }
-)
-```
-
-For `draw_sprite_ex()`, `rotation` is clockwise in radians. `originX` and
-`originY` locate the pivot in source sprite pixels, relative to its top-left.
-The pivot scales with the destination: its displayed offset is
-`(originX * width / source width, originY * height / source height)`.
-The grid and masked-group transforms instead use pivots directly in
-displayed pixels, as described below.
+`draw_sprite_ex()` takes a clockwise angle in radians as its `rotation`
+argument. Measure `originX` and `originY` in source pixels from the sprite's
+top-left corner. For a 24 × 24 sprite, pass `(12, 12)` to rotate around the
+center. At 48 × 48, Moonshine scales that pivot to `(24, 24)` on screen.
 
 ### Sprite Grids
 
@@ -662,10 +645,7 @@ of the other kind are still applied.
 Moving the grid or changing the opacity of the whole grid does not require a
 cell update. Pass the new position or alpha directly to `draw_sprite_grid()`.
 
-The optional fifth argument accepts a `SpriteDrawRotation`
-table. It rotates the entire grid around a pivot measured from its top-left in
-displayed pixels; cell contents and indices stay unchanged. Omitting the
-argument or passing `nil` draws without rotation.
+[Rotating the grid](#spritedrawrotation) leaves cell contents and indices unchanged.
 
 Invalid handles are safe: `update_sprite_grid_cells()`,
 `update_sprite_grid_cell_alphas()`, both `set` methods, and
@@ -687,21 +667,15 @@ rendering.
 
 ### Alpha Masks
 
-```lua
-api.graphics.draw_masked(maskSpriteHandle, x, y, width, height, draw, ninePatch)
-```
+`draw_masked()` uses the sprite identified by `maskSpriteHandle` as a mask.
+The integers `x` and `y` position the top-left of the window in world pixels.
+`width` and `height` must be positive integers. Moonshine clips content
+outside the window.
 
-`maskSpriteHandle` is a sprite handle resolved from an image resource. The
-integer `x` and `y` give the top-left of the destination window in world pixels;
-`width` and `height` are positive integer sizes in pixels. Content outside this
-window is clipped.
-
-For a valid call, the `draw` function runs once, immediately, with no arguments.
-Its sprites and grids use their usual world coordinates: the callback does not
-switch to coordinates relative to the window. Moonshine combines those draws
-and multiplies the resulting opacity by the mask's alpha. Mask RGB is ignored:
-an opaque black pixel reveals content just like an opaque white pixel, while
-zero alpha hides it.
+Moonshine calls `draw` once, immediately, with no arguments. Sprites and grids
+keep their world coordinates. Moonshine multiplies the group's opacity by the
+mask's alpha. Opaque black and opaque white reveal the content equally.
+Fully transparent pixels hide it.
 
 Without `ninePatch`, or with `nil`, the whole mask sprite stretches to fill the
 window. Supply a `SpriteNinePatch` table to preserve scaled border widths as
@@ -735,8 +709,14 @@ stretch along their length, and the center fills the remaining area.
 
 ### `SpriteDrawRotation`
 
-Pass a `SpriteDrawRotation` table as the final optional `transform` argument to
-`draw_sprite_grid()` or `draw_masked()`.
+The optional `transform` argument takes a `SpriteDrawRotation` table.
+Choose which draw call receives it based on what should turn.
+
+- **Grid only.** Pass it to `draw_sprite_grid()`. If the grid is inside a
+  mask, the mask stays fixed.
+- **Mask and content together.** Pass it to `draw_masked()` to turn the group
+  after clipping and masking. If the mask stretches to fit the window, pass
+  `nil` for `ninePatch` before the rotation table.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -744,26 +724,13 @@ Pass a `SpriteDrawRotation` table as the final optional `transform` argument to
 | `originX` | `number`, optional | Horizontal pivot coordinate in local destination pixels, default `0`. |
 | `originY` | `number`, optional | Vertical pivot coordinate in local destination pixels, default `0`. |
 
-All supplied fields must be finite numbers; pivot coordinates can be negative
-or fractional. `(0, 0)` is the top-left of the grid or mask window, and the
-pivot's world position is `(x + originX, y + originY)`. Omitting `transform`,
-passing `nil`, or setting `rotation = 0` leaves the drawing unrotated. An invalid
-transform raises an error, including in headless mode.
+Measure the pivot in displayed pixels from the top-left of the grid or mask
+window. For a 160 × 320 window, `(80, 160)` is the center. The pivot's world
+position is `(x + originX, y + originY)`.
 
-For `draw_masked()`, the rotation applies to the finished masked group: the mask
-and its content turn together after clipping and masking. To rotate content
-inside a stationary mask, pass the transform to `draw_sprite_grid()` inside the
-callback instead.
-
-```lua
--- Rotate a grid around its local top-left.
-api.graphics.draw_sprite_grid(grid, 40, 24, 255, { rotation = math.pi / 2 })
-
--- Rotate a 160 x 320 masked group around its center.
--- nil keeps the stretched mask instead of using nine-patch borders.
-api.graphics.draw_masked(maskSpriteHandle, -80, -160, 160, 320, drawContent, nil,
-  { rotation = math.pi / 2, originX = 80, originY = 160 })
-```
+Omit `transform`, pass `nil`, or set `rotation` to zero to draw without rotation.
+All fields must be finite numbers. Pivot coordinates can be negative or
+fractional. Invalid values raise an error even in headless mode.
 
 ## `api.audio`
 

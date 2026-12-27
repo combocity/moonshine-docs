@@ -177,22 +177,8 @@ image resource. It returns a table keyed by sprite id and uses the same cached
 handles as `get_sprite_handle()`. Missing images or unavailable textures return
 an empty table.
 
-Use `draw_sprite_ex()` when you need an explicit destination size, rotation,
-origin, or tint:
-
-```lua
-api.graphics.draw_sprite_ex(
-  player_idle,
-  100,
-  120,
-  48,
-  48,
-  0,
-  24,
-  24,
-  { r = 255, g = 255, b = 255, a = 255 }
-)
-```
+Use [`draw_sprite_ex()`]({% link lua-api-v1.md %}#sprites) to resize, rotate
+or tint a sprite.
 
 ## Sound Effects
 
