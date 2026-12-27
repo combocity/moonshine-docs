@@ -164,30 +164,21 @@ end
 ```
 
 `get_sprite_handle(imageId, spriteId)` returns `-1` when the image, sprite, or
-texture cannot be resolved. Drawing with an invalid handle is safe and does
-nothing.
+texture cannot be resolved. `draw_sprite()` and `draw_sprite_ex()` ignore invalid
+sprite handles. `draw_masked()` requires a valid mask sprite handle.
+
+Sprites from both `manual` and `mask` atlases can serve as
+[alpha masks]({% link lua-api-v1.md %}#alpha-masks). The atlas mode determines
+how Moonshine finds the sprite rectangle. At draw time, the sprite's alpha
+channel controls which parts of the group are visible.
 
 Use `get_sprite_handles(imageId)` when you want every sprite declared in one
 image resource. It returns a table keyed by sprite id and uses the same cached
 handles as `get_sprite_handle()`. Missing images or unavailable textures return
 an empty table.
 
-Use `draw_sprite_ex()` when you need an explicit destination size, rotation,
-origin, or tint:
-
-```lua
-api.graphics.draw_sprite_ex(
-  player_idle,
-  100,
-  120,
-  48,
-  48,
-  0,
-  24,
-  24,
-  { r = 255, g = 255, b = 255, a = 255 }
-)
-```
+Use [`draw_sprite_ex()`]({% link lua-api-v1.md %}#sprites) to resize, rotate
+or tint a sprite.
 
 ## Sound Effects
 

@@ -41,7 +41,7 @@ In `manual` mode, define an `id` and a `rect` for every sprite:
 The image origin is its top-left pixel. `x` increases to the right, `y`
 increases downward, and `w` and `h` are the sprite width and height.
 
-![Manual sprite coordinates]({{ site.baseurl }}/assets/images/sprite-atlases/sprite_manual.png)
+![Manual sprite coordinates](assets/images/sprite-atlases/sprite_manual.png)
 
 Moonshine uses these rectangles as written. If you move a sprite inside the
 texture, update its `rect` yourself.
@@ -67,7 +67,7 @@ In `mask` mode, draw a one-pixel frame around each sprite using the image's
 }
 ```
 
-![Sprites surrounded by mask frames]({{ site.baseurl }}/assets/images/sprite-atlases/sprite_mask_1.png)
+![Sprites surrounded by mask frames](assets/images/sprite-atlases/sprite_mask_1.png)
 
 The mask detector follows these rules:
 
@@ -88,21 +88,16 @@ create shapes that are difficult to detect unambiguously.
 
 During synchronization, Moonshine gives every detected sprite a unique
 `keyColor`. It writes that color into the frame's top edge, immediately before
-the top-right corner at `(right - 1, top)`:
+the top-right corner at `(right - 1, top)`.
 
-```text
-MMMMMMKM
-M      M
-M SPR  M
-M      M
-MMMMMMMM
-```
+![Frame of M pixels with a red K one pixel left of the top-right corner](assets/images/sprite-atlases/key-color.svg)
 
-`M` is the `maskColor` and `K` is the generated `keyColor`. Both are technical
-pixels outside the sprite rectangle. When frames share a border, a marker on a
-top border belongs to the frame below it.
+`M` marks the frame's `maskColor`. The diagram highlights `K` in red so you
+can spot the generated `keyColor`. Its actual color varies by sprite.
+Both pixels lie outside the sprite rectangle. When two frames share a border,
+the marker belongs to the frame below it.
 
-![Mask markers and ignored incomplete frames]({{ site.baseurl }}/assets/images/sprite-atlases/sprite_mask_2.png)
+![Mask markers and ignored incomplete frames](assets/images/sprite-atlases/sprite_mask_2.png)
 
 After synchronization, the manifest contains the detected rectangles and their
 markers:
@@ -155,7 +150,7 @@ To move a sprite, move its artwork, complete mask frame, and `keyColor` pixel
 together. On the next synchronization, Moonshine recognizes the marker and
 updates only the rectangle in the manifest.
 
-![Mask frames moved with their stable markers]({{ site.baseurl }}/assets/images/sprite-atlases/sprite_mask_3.png)
+![Mask frames moved with their stable markers](assets/images/sprite-atlases/sprite_mask_3.png)
 
 You can also draw a new closed frame without a marker. If the existing sprites
 can all be matched, Moonshine creates a new id and `keyColor`, writes the marker
