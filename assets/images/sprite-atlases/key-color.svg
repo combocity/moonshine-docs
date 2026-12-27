@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="136" viewBox="0 0 160 136">
+  <title>Sprite frame with its key color one pixel before the top-right corner</title>
+  <rect width="160" height="136" rx="6" fill="#f6f8fa"/>
+  <g font-family="monospace" font-size="20" letter-spacing="4" fill="#344054" xml:space="preserve">
+    <text x="18" y="29">MMMMMM<tspan fill="#bd1023" font-weight="bold">K</tspan>M</text>
+    <text x="18" y="52">M      M</text>
+    <text x="18" y="75">M SPR  M</text>
+    <text x="18" y="98">M      M</text>
+    <text x="18" y="121">MMMMMMMM</text>
+  </g>
+</svg>

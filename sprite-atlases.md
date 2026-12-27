@@ -88,19 +88,14 @@ create shapes that are difficult to detect unambiguously.
 
 During synchronization, Moonshine gives every detected sprite a unique
 `keyColor`. It writes that color into the frame's top edge, immediately before
-the top-right corner at `(right - 1, top)`:
+the top-right corner at `(right - 1, top)`.
 
-```text
-MMMMMMKM
-M      M
-M SPR  M
-M      M
-MMMMMMMM
-```
+![Frame of M pixels with a red K one pixel left of the top-right corner](assets/images/sprite-atlases/key-color.svg)
 
-`M` is the `maskColor` and `K` is the generated `keyColor`. Both are technical
-pixels outside the sprite rectangle. When frames share a border, a marker on a
-top border belongs to the frame below it.
+`M` marks the frame's `maskColor`. The diagram highlights `K` in red so you
+can spot the generated `keyColor`. Its actual color varies by sprite.
+Both pixels lie outside the sprite rectangle. When two frames share a border,
+the marker belongs to the frame below it.
 
 ![Mask markers and ignored incomplete frames]({{ site.baseurl }}/assets/images/sprite-atlases/sprite_mask_2.png)
 
