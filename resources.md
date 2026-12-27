@@ -167,10 +167,10 @@ end
 texture cannot be resolved. `draw_sprite()` and `draw_sprite_ex()` ignore invalid
 sprite handles. `draw_masked()` requires a valid mask sprite handle.
 
-A sprite can also supply an alpha mask for a group of drawings. Its alpha
-channel controls visibility; an opaque black-to-white gradient does not fade
-the group. See [Sprite Grid Masks And Rotation]({% link sprite-grid-masks.md %})
-for source rectangles, nine-patch borders and rotation.
+Sprites from both `manual` and `mask` atlases can serve as
+[alpha masks]({% link lua-api-v1.md %}#alpha-masks). The atlas mode determines
+how Moonshine finds the sprite rectangle. At draw time, the sprite's alpha
+channel controls which parts of the group are visible.
 
 Use `get_sprite_handles(imageId)` when you want every sprite declared in one
 image resource. It returns a table keyed by sprite id and uses the same cached

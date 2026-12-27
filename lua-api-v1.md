@@ -476,10 +476,9 @@ measurements are useful for layout only.
 | `api.graphics.draw_sprite_ex(spriteHandle, x, y, width, height, rotation, originX, originY, color)` | Draws a sprite with explicit size, rotation, origin, and tint. |
 | `api.graphics.set_background(index)` | Selects the active background by index. |
 
-The optional `transform` arguments accept a `SpriteDrawRotation` table. Calls
-that omit `transform` draw without rotation. See [SpriteDrawRotation](#spritedrawrotation)
-below and the [Sprite Grid Masks guide]({% link sprite-grid-masks.md %})
-for examples.
+For grids and masked groups, the optional `transform` argument takes a
+[SpriteDrawRotation](#spritedrawrotation) table. Its `rotation` field sets the
+angle. The optional `originX` and `originY` fields set the pivot.
 
 ```lua
 local player_sprite = -1
@@ -857,7 +856,6 @@ These are not part of Lua API v1:
 - **[Manifest Reference]({{ site.baseurl }}{% link manifest.md %})** - Manifest fields and validation.
 - **[Default Save State]({{ site.baseurl }}{% link default-save-state.md %})** - Initial `api.save` data for new players.
 - **[ROM Resources]({{ site.baseurl }}{% link resources.md %})** - Images, audio, fonts, and badge assets.
-- **[Sprite Grid Masks]({% link sprite-grid-masks.md %})** - Masked drawing, nine-patch borders, and rotation examples.
 - **[Menus & Configuration]({{ site.baseurl }}{% link menus-configuration.md %})** - `api.session.selection`.
 - **[Progression System]({{ site.baseurl }}{% link progression-milestones.md %})** - Milestones and badges.
 - **[Leaderboards]({{ site.baseurl }}{% link leaderboards.md %})** - Ranking tables and score submission.
